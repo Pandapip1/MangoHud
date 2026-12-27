@@ -60,6 +60,8 @@ static inline bool keys_are_pressed(const std::vector<KeySym>& keys, const char*
 
     return false;
 }
+#elif defined(HAVE_XKB)
+bool keys_are_pressed(const std::vector<KeySym>& keys, const char* keymap = nullptr);
 #elif defined(_WIN32)
 #include <windows.h>
 static inline bool keys_are_pressed(const std::vector<KeySym>& keys, const char* keymap = nullptr) {

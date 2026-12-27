@@ -35,7 +35,7 @@
 #include "ftrace.h"
 #include "fps_limiter.h"
 
-#if defined(HAVE_X11) || defined(HAVE_WAYLAND)
+#if defined(HAVE_X11) || defined(HAVE_WAYLAND) || defined(HAVE_XKB)
 #include <xkbcommon/xkbcommon.h>
 #endif
 
@@ -176,7 +176,7 @@ parse_float(const char *str)
    return val;
 }
 
-#if defined(HAVE_X11) || defined(HAVE_WAYLAND)
+#if defined(HAVE_X11) || defined(HAVE_WAYLAND) || defined(HAVE_XKB)
 static std::vector<KeySym>
 parse_string_to_keysym_vec(const char *str)
 {
@@ -997,7 +997,7 @@ parse_overlay_config(struct overlay_params *params,
       current_preset = params->preset[0];
    }
 
-#if defined(HAVE_X11) || defined(HAVE_WAYLAND)
+#if defined(HAVE_X11) || defined(HAVE_WAYLAND) || defined(HAVE_XKB)
    params->toggle_hud = { XKB_KEY_Shift_R, XKB_KEY_F12 };
    params->toggle_hud_position = { XKB_KEY_Shift_R, XKB_KEY_F11 };
    params->toggle_preset = { XKB_KEY_Shift_R, XKB_KEY_F10 };

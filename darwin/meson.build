@@ -11,10 +11,11 @@ darwin_host_stats_dep = declare_dependency(
 
 darwin_sensors = static_library(
   'MangoHud_darwin_sensors',
-  files('dvfs.cpp', 'ioreport.cpp', 'smc.cpp'),
+  files('dvfs.cpp', 'ioreport.cpp', 'smc.cpp', 'key_state.cpp'),
   include_directories : include_directories('.'),
   dependencies : [
-    dependency('appleframeworks', modules : ['CoreFoundation', 'IOKit']),
+    dependency('appleframeworks', modules : ['CoreFoundation', 'IOKit', 'ApplicationServices', 'Carbon']),
+    dependency('xkbcommon'),
   ],
 )
 
@@ -22,7 +23,8 @@ darwin_sensors_dep = declare_dependency(
   link_with : [darwin_sensors, darwin_host_stats],
   include_directories : include_directories('.'),
   dependencies : [
-    dependency('appleframeworks', modules : ['CoreFoundation', 'IOKit']),
+    dependency('appleframeworks', modules : ['CoreFoundation', 'IOKit', 'ApplicationServices', 'Carbon']),
+    dependency('xkbcommon'),
   ],
 )
 
@@ -42,6 +44,14 @@ if get_option('tests').enabled()
       files('../tests/darwin/control_socket_test.cpp', '../src/control_socket_macos.cpp', '../src/diagnostics.cpp'),
       include_directories : include_directories('../src'),
       dependencies : spdlog_dep,
+    ),
+  )
+  test(
+    'darwin key state',
+    executable(
+      'key_state_test',
+      files('../tests/darwin/key_state_test.cpp'),
+      dependencies : darwin_sensors_dep,
     ),
   )
   test(

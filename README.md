@@ -379,6 +379,9 @@ Parameters that are enabled by default have to be explicitly disabled. These (cu
 | `display_server`                   | Display the current display session (e.g. X11 or wayland)                             |
 | `dynamic_frame_timing`             | This changes frame_timing y-axis to correspond with the current maximum and minimum frametime instead of being a static 0-50 |
 | `engine_short_names`               | Display a short version of the used engine (e.g. `OGL` instead of `OpenGL`)           |
+| `hide_engine_names`                | Show `FPS` instead of the engine name next to the frame rate. Also enables `hide_fps_superscript` |
+| `hide_fps_superscript`             | Hide the small engine label shown beside the FPS value                                |
+| `dx_api`                           | Show the Direct3D version (`DX12`, `DX10,11` or `DX3-9`) instead of the engine name when running through vkd3d-proton or DXVK |
 | `engine_version`                   | Display OpenGL or vulkan and vulkan-based render engine's version                     |
 | `exec`                             | Display output of bash command in next column, e.g. `custom_text=/home` , `exec=df -h /home \| tail -n 1`. Only works with `legacy_layout=0` |
 | `exec_name`                        | Display current exec name                                                             |
@@ -447,6 +450,7 @@ Parameters that are enabled by default have to be explicitly disabled. These (cu
 | `picmip`                           | Mip-map LoD bias. Negative values will increase texture sharpness (and aliasing). Positive values will increase texture blurriness `-16`-`16` |
 | `position=`                        | Location of the HUD: `top-left` (default), `top-right`, `middle-left`, `middle-right`, `bottom-left`, `bottom-right`, `top-center`, `bottom-center` |
 | `preset=`                          | Comma separated list of one or more presets. Default is `-1,0,1,2,3,4`. Available presets:<br>`0` (No Hud)<br> `1` (FPS Only)<br> `2` (Horizontal)<br> `3` (Extended)<br> `4` (Detailed)<br>User defined presets can be created by using a [presets.conf](data/presets.conf) file in `~/.config/MangoHud/`.                      |
+| `inherit`                          | Only in a [presets.conf](data/presets.conf) section: start the preset from the built-in preset with the same number, then apply the lines that follow |
 | `procmem`<br>`procmem_shared`, `procmem_virt`| Displays process' memory usage: resident, shared and/or virtual. `procmem` (resident) also toggles others off if disabled |
 | `proc_vram`                        | Display process' VRAM usage                                                           |
 | `ram`<br>`vram`                    | Display system RAM/VRAM usage                                                         |

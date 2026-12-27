@@ -23,6 +23,8 @@ std::string read_symlink(const char * link);
 std::string read_symlink(const std::string&& link);
 std::string get_basename(const std::string&& path); //prefix so it doesn't conflict libgen
 std::string get_exe_path();
+std::string get_process_comm();
+std::vector<std::string> get_process_arguments();
 std::string get_wine_exe_name(bool keep_ext = false);
 std::string get_home_dir();
 std::string get_data_dir();

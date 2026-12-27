@@ -74,6 +74,7 @@ opengl_files  = []
 if ['windows', 'mingw'].contains(host_machine.system())
   vklayer_files += files(
     'file_utils_win32.cpp',
+    'system_info_win32.cpp',
     'cpu_win32.cpp',
     'nvapi.cpp',
     'win/dxgi.cpp',
@@ -99,6 +100,8 @@ if is_unixy
     'pci_ids.cpp',
     'battery.cpp',
     'control.cpp',
+    'process_info.cpp',
+    'system_info.cpp',
     'control_socket.cpp',
     'device.cpp',
     'net.cpp',

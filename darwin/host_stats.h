@@ -46,6 +46,7 @@ struct network_interface {
    std::string name;
    uint64_t rx_bytes;
    uint64_t tx_bytes;
+   bool loopback;
 };
 
 host_result<std::vector<cpu_ticks>> host_cpu_ticks();

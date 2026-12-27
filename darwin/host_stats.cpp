@@ -4,6 +4,7 @@
 #include <mach/mach.h>
 #include <net/if.h>
 #include <net/if_dl.h>
+#include <net/if_types.h>
 #include <net/route.h>
 #include <sys/sysctl.h>
 #include <unistd.h>
@@ -113,7 +114,8 @@ host_result<std::vector<network_interface>> host_network()
          const auto* message = reinterpret_cast<const if_msghdr2*>(header);
          char name[IF_NAMESIZE];
          if (if_indextoname(message->ifm_index, name))
-            interfaces.push_back({name, message->ifm_data.ifi_ibytes, message->ifm_data.ifi_obytes});
+            interfaces.push_back({name, message->ifm_data.ifi_ibytes, message->ifm_data.ifi_obytes,
+                                  (message->ifm_data.ifi_type == IFT_LOOP)});
       }
       offset += header->ifm_msglen;
    }

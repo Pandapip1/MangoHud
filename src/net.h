@@ -9,17 +9,14 @@
 
 namespace fs = ghc::filesystem;
 
-#ifndef NETDIR
-#define NETDIR "/sys/class/net/"
-#endif
+struct net_counter {
+    std::string name;
+    bool loopback;
+    uint64_t rxBytes;
+    uint64_t txBytes;
+};
 
-#ifndef TXFILE
-#define TXFILE "/statistics/tx_bytes"
-#endif
-
-#ifndef RXFILE
-#define RXFILE "/statistics/rx_bytes"
-#endif
+std::vector<net_counter> read_net_counters();
 
 class Net {
     public:

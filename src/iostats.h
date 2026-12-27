@@ -25,6 +25,13 @@ struct iostats {
     Clock::time_point last_update;
 };
 
+struct process_io_bytes {
+    unsigned long long read_bytes;
+    unsigned long long write_bytes;
+};
+
+bool read_process_io(process_io_bytes& out);
+
 extern iostats g_io_stats;
 void getIoStats(iostats& io);
 

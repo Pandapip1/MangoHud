@@ -125,6 +125,7 @@ static void test_network()
    CHECK(lo_before != nullptr);
    if (!lo_before)
       return;
+   CHECK(lo_before->loopback);
    const uint64_t tx = lo_before->tx_bytes;
 
    int sock = socket(AF_INET, SOCK_DGRAM, 0);

@@ -90,6 +90,8 @@ if is_unixy
     'cpu.cpp',
     'memory.cpp',
     'iostats.cpp',
+    'process_io.cpp',
+    'net_counters.cpp',
     'notify.cpp',
     'elfhacks.c',
     '../mangohud-next/client/real_dlsym.c',

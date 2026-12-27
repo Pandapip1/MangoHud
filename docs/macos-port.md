@@ -17,7 +17,8 @@ Repo: ~/Projects/forks/MangoHud, branch `macos` (origin Pandapip1/MangoHud, upst
 - Shared per-OS stats layer in a top-level `darwin/` directory (IOReport/SMC loaders, host_stats, key-state poller), used by both `src/` and `mangohud-next/server/metrics`. This port writes it first.
 - This port owns every darwin meson edit, including lines touching `mangohud-next/client/real_dlsym*` and `legacy_gpu_wrapper`.
 - The KK ICD for tests comes from a pinned Mesa build owned and rooted by the test job (model: cocoa-way `dev-tools/kk-icd.sh`), never another agent's build dir.
-- Control socket (MSG_NOSIGNAL) stays Linux-only as upstream already guards it with `__linux__`; no helper needed until control is ported.
+- Control socket is to be ported, not fenced: the layer listens on a Linux abstract AF_UNIX name (`os_socket_listen_abstract`), which macOS lacks, so macOS needs a filesystem socket path plus the SO_NOSIGPIPE send flag. Socket naming is waiting on the coordinator.
+- `__linux__` fences to remove as each macOS counterpart lands: overlay.cpp (init_system_info, cpu init, vkbasalt/gamemode, proton, hwinfo update block, libgen/unistd includes), hud_elements.cpp (12 blocks: ram, procmem, cgroup_mem, throttling graph, battery, device battery, graph data, net, exec/shell, implot, ImGuiTableSetColumnIndex, PlotLines), hud_elements.h (shell), vulkan.cpp (gpu name, init_system_info/notifier, control, implot), logging.cpp (control), overlay_params.cpp (wordexp), imgui_utils.h (implot), shell.h, file_utils.cpp (ls). Most mean "POSIX", not "Linux": the condition becomes the real one.
 
 ## Done
 - darwin meson step: platform checks, exports list, per-OS layer name in the manifest.

@@ -1,3 +1,6 @@
+add_languages('objcpp', native : false)
+add_project_arguments('-fobjc-arc', language : 'objcpp')
+
 darwin_host_stats = static_library(
   'MangoHud_darwin_host_stats',
   files('host_stats.cpp'),
@@ -52,6 +55,16 @@ if get_option('tests').enabled()
       'key_state_test',
       files('../tests/darwin/key_state_test.cpp'),
       dependencies : darwin_sensors_dep,
+    ),
+  )
+  test(
+    'darwin process gpu time',
+    executable(
+      'process_gpu_test',
+      files('../tests/darwin/process_gpu_test.cpp', '../src/process_usage.cpp', '../src/fdinfo_gpu_time.cpp',
+            '../src/process_gpu_time_macos.cpp', '../src/diagnostics.cpp', 'probes/gpu_spin.mm'),
+      include_directories : [include_directories('../src'), include_directories('probes')],
+      dependencies : [darwin_sensors_dep, spdlog_dep, dependency('appleframeworks', modules : ['Metal', 'Foundation'])],
     ),
   )
   test(

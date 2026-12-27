@@ -8,7 +8,17 @@
       pkgs = nixpkgs.legacyPackages.${system};
     in
     {
-      packages.${system}.default = pkgs.callPackage ./nix/package.nix { };
+      packages.${system} = rec {
+        default = pkgs.callPackage ./nix/package.nix { };
+        darwin-host-stats-test = default.overrideAttrs (old: {
+          pname = "mangohud-darwin-host-stats-test";
+          mesonFlags = old.mesonFlags ++ [ "-Dtests=enabled" ];
+          ninjaFlags = [ "darwin/host_stats_test" ];
+          doCheck = true;
+          mesonCheckFlags = [ "--suite" "MangoHud" ];
+          installPhase = "touch $out";
+        });
+      };
       overlays.default = final: _: {
         mangohud = final.callPackage ./nix/package.nix { };
       };

@@ -72,16 +72,6 @@ class NVIDIA : public GPUMetricsSource {
             return vec;
         };
 
-        float get_proc_vram() {
-            for (const auto& proc : process_info) {
-                if (static_cast<pid_t>(proc.pid) != pid)
-                    continue;
-
-                return static_cast<float>(proc.usedGpuMemory);
-            }
-
-            return 0.f;
-        };
 #endif        
 
         std::shared_ptr<Throttling> throttling_state() const override {

@@ -36,8 +36,14 @@ class GPU {
             if (source)
                 this->metrics = source->copy_metrics();
 
+            this->metrics.proc_vram_used = vulkan_process_memory_gib;
+
             return metrics;
         };
+
+        void set_vulkan_process_memory(float used_gib) {
+            vulkan_process_memory_gib = used_gib;
+        }
 
         std::vector<int> nvidia_pids() {
             if (source)
@@ -71,6 +77,7 @@ class GPU {
         bool is_steam_frame();
 
     private:
+        std::atomic<float> vulkan_process_memory_gib {0.f};
         std::thread thread;
 
         int index_in_selected_gpus();

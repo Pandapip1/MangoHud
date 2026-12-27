@@ -531,8 +531,6 @@ class AMDGPU : public GPUMetricsSource {
         std::atomic<bool> paused{false};
 		std::mutex metrics_mutex;
 		gpu_metrics metrics;
-		pid_t pid = getpid();
-		LegacyFDInfoWrapper fdinfo;
 		struct amdgpu_common_metrics amdgpu_common_metrics = {};
 		struct gpu_metrics_v3_0 previous_metrics{};
 		#define V3_THROTTLING_DELTA(name) \

@@ -46,7 +46,6 @@ void GPU_fdinfo::main_thread()
         metrics.junction_temp = gpu.get_junction_temperature();
         metrics.memory_temp = gpu.get_memory_temp();
         metrics.sys_vram_used = gpu.get_vram_used();
-        metrics.proc_vram_used = gpu.get_process_vram_used(pid);
         metrics.memoryTotal = gpu.get_memory_total();
         metrics.MemClock = gpu.get_memory_clock();
         metrics.CoreClock = gpu.get_core_clock();

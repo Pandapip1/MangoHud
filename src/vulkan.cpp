@@ -111,6 +111,8 @@ struct device_data {
    std::mutex overlay_mutex;
 
    std::vector<struct queue_data *> queues;
+
+   bool memory_budget = false;
 };
 
 /* Mapped from VkCommandBuffer */
@@ -530,10 +532,29 @@ static struct overlay_draw *get_overlay_draw(struct swapchain_data *data, unsign
    return draw;
 }
 
+static void update_vulkan_process_memory(struct device_data *device_data)
+{
+   if (!device_data->memory_budget || !gpus || !gpus->active_gpu())
+      return;
+
+   VkPhysicalDeviceMemoryBudgetPropertiesEXT budget = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT};
+   VkPhysicalDeviceMemoryProperties2 properties = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2, &budget};
+   device_data->instance->pd_vtable.GetPhysicalDeviceMemoryProperties2(device_data->physical_device, &properties);
+
+   constexpr float bytes_per_gib = 1024.f * 1024.f * 1024.f;
+   float used = 0;
+   for (uint32_t i = 0; i < properties.memoryProperties.memoryHeapCount; i++) {
+      if (properties.memoryProperties.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)
+         used += budget.heapUsage[i];
+   }
+   gpus->active_gpu()->set_vulkan_process_memory(used / bytes_per_gib);
+}
+
 static void snapshot_swapchain_frame(struct swapchain_data *data)
 {
    struct device_data *device_data = data->device;
    struct instance_data *instance_data = device_data->instance;
+   update_vulkan_process_memory(device_data);
    update_hud_info(data->sw_stats, instance_data->params, device_data->properties.vendorID);
    check_keybinds(instance_data->params);
 #ifndef _WIN32
@@ -2096,6 +2117,7 @@ static VkResult overlay_CreateDevice(
 
 
    bool can_get_driver_info = instance_data->api_version >= VK_API_VERSION_1_1;
+   bool memory_budget = false;
 
    for (auto& extension : available_extensions) {
       if (extension.extensionName == std::string_view(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME)) {
@@ -2104,6 +2126,11 @@ static VkResult overlay_CreateDevice(
                enabled_extensions.push_back(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME);
             }
          }
+      }
+      if (extension.extensionName == std::string_view(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) && can_get_driver_info) {
+         memory_budget = true;
+         if (!has_extension(enabled_extensions, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME))
+            enabled_extensions.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
       }
       if (extension.extensionName == std::string_view(VK_KHR_PRESENT_MODE_FIFO_LATEST_READY_EXTENSION_NAME) &&
           has_extension(enabled_extensions, VK_KHR_SWAPCHAIN_EXTENSION_NAME)) {
@@ -2132,6 +2159,7 @@ static VkResult overlay_CreateDevice(
    if (result != VK_SUCCESS) return result;
 
    struct device_data *device_data = new_device_data(*pDevice, instance_data);
+   device_data->memory_budget = memory_budget;
    vk_device_dispatch_table_load(&device_data->vtable,
                               fpGetDeviceProcAddr, *pDevice);
    device_data->vtable.GetDeviceProcAddr = fpGetDeviceProcAddr;

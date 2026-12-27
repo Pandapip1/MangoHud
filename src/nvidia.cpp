@@ -117,9 +117,6 @@ void NVIDIA::get_instant_metrics_nvml(struct gpu_metrics *metrics, struct overla
                 cached_slow_metrics.sys_vram_used = nvml_memory.used / (1024.f * 1024.f * 1024.f);
             }
 
-            if (params->enabled[OVERLAY_PARAM_ENABLED_proc_vram])
-                cached_slow_metrics.proc_vram_used = get_proc_vram() / (1024.f * 1024.f * 1024.f);
-
             if (params->enabled[OVERLAY_PARAM_ENABLED_gpu_core_clock] || log_active) {
                 unsigned int core_clock = 0;
                 if (nvml->nvmlDeviceGetClockInfo(device, NVML_CLOCK_GRAPHICS, &core_clock) != NVML_SUCCESS)
@@ -282,7 +279,6 @@ void NVIDIA::get_samples_and_copy() {
 
         GPU_UPDATE_METRIC_AVERAGE_FLOAT(memoryTotal);
         GPU_UPDATE_METRIC_AVERAGE_FLOAT(sys_vram_used);
-        GPU_UPDATE_METRIC_AVERAGE_FLOAT(proc_vram_used);
 
         GPU_UPDATE_METRIC_MAX(is_power_throttled);
         GPU_UPDATE_METRIC_MAX(is_current_throttled);

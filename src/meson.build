@@ -99,6 +99,7 @@ if is_unixy
     'pci_ids.cpp',
     'battery.cpp',
     'control.cpp',
+    'control_socket.cpp',
     'device.cpp',
     'net.cpp',
     'shell.cpp',

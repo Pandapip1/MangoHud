@@ -4,6 +4,7 @@
 #include <cstring>
 #include <sys/socket.h>
 #include "mesa/util/os_socket.h"
+#include "control_socket.h"
 #include "overlay.h"
 #include "version.h"
 #include "app/mangoapp.h"
@@ -129,7 +130,7 @@ void control_send(int control_client,
       buffer[msglen++] = ';';
    }
 
-   os_socket_send(control_client, buffer, msglen, MSG_NOSIGNAL);
+   os_socket_send(control_client, buffer, msglen, control_socket_send_flags());
 }
 
 static void control_send_connection_string(int control_client, const std::string& deviceName)
@@ -170,6 +171,7 @@ void control_client_check(int control, int& control_client, const std::string& d
 
    if (socket >= 0) {
       os_socket_block(socket, false);
+      control_socket_prepare_client(socket);
       control_client = socket;
       control_send_connection_string(control_client, deviceName);
    }

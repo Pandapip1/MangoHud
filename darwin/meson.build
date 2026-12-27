@@ -36,6 +36,15 @@ if get_option('tests').enabled()
     ),
   )
   test(
+    'darwin control socket',
+    executable(
+      'control_socket_test',
+      files('../tests/darwin/control_socket_test.cpp', '../src/control_socket_macos.cpp', '../src/diagnostics.cpp'),
+      include_directories : include_directories('../src'),
+      dependencies : spdlog_dep,
+    ),
+  )
+  test(
     'darwin sensors',
     executable(
       'sensors_test',

@@ -29,6 +29,7 @@
 #include "hud_elements.h"
 #include "blacklist.h"
 #include "mesa/util/os_socket.h"
+#include "control_socket.h"
 #include "file_utils.h"
 #include "fex.h"
 #include "ftrace.h"
@@ -153,7 +154,7 @@ parse_control(const char *str)
       path.replace(npos, 2, std::to_string(getpid()));
    SPDLOG_DEBUG("Socket: {}", path);
 
-   int ret = os_socket_listen_abstract(path.c_str(), 1);
+   int ret = control_socket_listen(path, 1);
    if (ret < 0) {
       SPDLOG_DEBUG("Couldn't create socket pipe at '{}'", path);
       SPDLOG_DEBUG("ERROR: '{}'", strerror(errno));

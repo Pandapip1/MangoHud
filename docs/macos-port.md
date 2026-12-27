@@ -13,12 +13,19 @@ Repo: ~/Projects/forks/MangoHud, branch `macos` (origin Pandapip1/MangoHud, upst
 - Config dir stays ~/.config/MangoHud. D-Bus and GL out on macOS.
 - Builds via ~/Projects/fpgacc-work/tools/maclock, nix roots under $QD_GCROOTS, exit code is the result.
 
+## Later decisions (coordinator)
+- Shared per-OS stats layer in a top-level `darwin/` directory (IOReport/SMC loaders, host_stats, key-state poller), used by both `src/` and `mangohud-next/server/metrics`. This port writes it first.
+- This port owns every darwin meson edit, including lines touching `mangohud-next/client/real_dlsym*` and `legacy_gpu_wrapper`.
+- The KK ICD for tests comes from a pinned Mesa build owned and rooted by the test job (model: cocoa-way `dev-tools/kk-icd.sh`), never another agent's build dir.
+- Control socket (MSG_NOSIGNAL) stays Linux-only as upstream already guards it with `__linux__`; no helper needed until control is ported.
+
 ## Done
+- darwin meson step: platform checks, exports list, per-OS layer name in the manifest.
+- flake.nix + nix/package.nix: pinned wraps via packagecache, no network at build.
 - a6eb4613 [UNTESTED] set_current_thread_name (thread_name.cpp / thread_name_macos.cpp), 8 call sites moved into the thread bodies.
 
 ## Next (in order, one commit each)
-1. MSG_NOSIGNAL: per-OS send flag helper for control.cpp (SO_NOSIGPIPE on macOS).
-2. meson: add 'darwin' as a platform; split `is_unixy` list into common / linux-only (/proc, /sys, inotify, ftrace, nvml, drm) / macos files; drop -lGL, --version-script, --exclude-libs, -static-libstdc++ on darwin (use -exported_symbols_list); .dylib layer name in mangohud.json.in; with_x11/wayland/dbus off; mangohud-next off on darwin (coordinate with the other agent).
+2. (partly done) meson: split `is_unixy` list into common / linux-only (/proc, /sys, inotify, ftrace, nvml, drm) / macos files; drop -lGL, --version-script, --exclude-libs, -static-libstdc++ on darwin (use -exported_symbols_list); .dylib layer name in mangohud.json.in; with_x11/wayland/dbus off; mangohud-next off on darwin (coordinate with the other agent).
 3. Shared-code overlap to flag to the other agent: src/vulkan.cpp includes mangohud-next/client/real_dlsym.h; src/meson.build builds ../mangohud-next/client/real_dlsym.c and ../mangohud-next/legacy_gpu_wrapper.
 4. macOS stats files: cpu (host_processor_info), memory (host_statistics64, vm.swapusage), procmem (proc_pidinfo), io (proc_pid_rusage), net (getifaddrs), battery (IOPowerSources), gpu load/vram (Vulkan memory budget + AGX PerformanceStatistics), IOReport, SMC, notify (kqueue), keybinds (CGEventSourceKeyState + keycode table).
 5. Test layer + harness; nix flake/package; global overlay.

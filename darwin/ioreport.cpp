@@ -1,4 +1,5 @@
 #include "ioreport.h"
+#include "dvfs.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <dlfcn.h>
@@ -15,10 +16,13 @@ constexpr const char* energy_group = "Energy Model";
 constexpr const char* gpu_group = "GPU Stats";
 constexpr const char* gpu_subgroup = "GPU Performance States";
 constexpr const char* gpu_channel = "GPUPH";
-constexpr const char* cpu_energy_suffix = "CPU Energy";
 constexpr const char* gpu_energy_suffix = "GPU Energy";
-constexpr const char* ane_energy_prefix = "ANE";
 constexpr const char* channels_key = "IOReportChannels";
+constexpr const char* cpu_group = "CPU Stats";
+constexpr const char* core_subgroup = "CPU Core Performance States";
+constexpr const char* efficiency_core_prefix = "ECPU";
+constexpr const char* performance_core_prefix = "PCPU";
+constexpr double hz_per_mhz = 1e6;
 
 constexpr std::array<const char*, 3> idle_states = {"OFF", "IDLE", "DOWN"};
 
@@ -168,18 +172,20 @@ host_result<std::unique_ptr<ioreport_sampler>> ioreport_sampler::open()
       return *e;
    const api table = std::get<api>(loaded);
 
-   const cf_string energy(energy_group), gpu(gpu_group), gpu_sub(gpu_subgroup);
+   const cf_string energy(energy_group), gpu(gpu_group), gpu_sub(gpu_subgroup), cpu(cpu_group), core_sub(core_subgroup);
    CFMutableDictionaryRef energy_channels = table.copy_channels_in_group(energy.ref, nullptr, 0, 0, 0);
    CFMutableDictionaryRef gpu_channels = table.copy_channels_in_group(gpu.ref, gpu_sub.ref, 0, 0, 0);
-   if (!energy_channels || !gpu_channels) {
-      if (energy_channels)
-         CFRelease(energy_channels);
-      if (gpu_channels)
-         CFRelease(gpu_channels);
-      return host_error{"IOReportCopyChannelsInGroup", 0, "no channels in the Energy Model or GPU Stats groups"};
+   CFMutableDictionaryRef core_channels = table.copy_channels_in_group(cpu.ref, core_sub.ref, 0, 0, 0);
+   if (!energy_channels || !gpu_channels || !core_channels) {
+      for (auto* channels : {energy_channels, gpu_channels, core_channels})
+         if (channels)
+            CFRelease(channels);
+      return host_error{"IOReportCopyChannelsInGroup", 0, "no channels in the Energy Model, GPU Stats or CPU Stats groups"};
    }
    table.merge_channels(energy_channels, gpu_channels, nullptr);
+   table.merge_channels(energy_channels, core_channels, nullptr);
    CFRelease(gpu_channels);
+   CFRelease(core_channels);
 
    CFMutableDictionaryRef subscribed = nullptr;
    void* subscription = table.create_subscription(nullptr, energy_channels, &subscribed, 0, nullptr);
@@ -217,7 +223,18 @@ host_result<ioreport_reading> ioreport_sampler::read()
    mach_timebase_info(&timebase);
    const double seconds = static_cast<double>(now - before) * timebase.numer / timebase.denom / 1e9;
 
-   ioreport_reading reading{seconds, 0, 0, 0, 0};
+   auto efficiency = dvfs_frequencies_hz(efficiency_cluster_states);
+   auto performance = dvfs_frequencies_hz(performance_cluster_states);
+   auto gpu_table = dvfs_frequencies_hz(gpu_states);
+   for (const host_error* e : {std::get_if<host_error>(&efficiency), std::get_if<host_error>(&performance), std::get_if<host_error>(&gpu_table)}) {
+      if (e) {
+         CFRelease(delta);
+         return *e;
+      }
+   }
+
+   ioreport_reading reading{seconds, 0, 0, 0, {}, {}};
+   double gpu_weighted = 0;
 
    const cf_string channels_name(channels_key);
    const auto* items = static_cast<CFArrayRef>(CFDictionaryGetValue(delta, channels_name.ref));
@@ -238,30 +255,58 @@ host_result<ioreport_reading> ioreport_sampler::read()
          for (const auto& candidate : energy_units)
             if (unit == candidate.label)
                scale = &candidate;
-         const bool wanted = ends_with(name, cpu_energy_suffix) || ends_with(name, gpu_energy_suffix) || starts_with(name, ane_energy_prefix);
-         if (!wanted)
+         if (!ends_with(name, gpu_energy_suffix))
             continue;
          if (!scale) {
             CFRelease(delta);
             return host_error{"IOReport energy unit", 0, "unknown unit '" + unit + "' on channel " + name};
          }
          const double watts = static_cast<double>(table.simple_value(item, 0)) * scale->joules_per_unit / seconds;
-         if (ends_with(name, cpu_energy_suffix))
-            reading.cpu_power_watts += watts;
-         else if (ends_with(name, gpu_energy_suffix))
-            reading.gpu_power_watts += watts;
-         else
-            reading.ane_power_watts += watts;
+         reading.gpu_power_watts += watts;
       } else if (group == gpu_group && name == gpu_channel) {
+         const auto& frequencies = std::get<std::vector<uint32_t>>(gpu_table);
          const int32_t states = table.state_count(item);
+         if (static_cast<size_t>(states) != frequencies.size()) {
+            CFRelease(delta);
+            return host_error{"decode GPU frequency", states, "GPUPH has " + std::to_string(states) + " states but the DVFS table has " + std::to_string(frequencies.size()) + " rows"};
+         }
          for (int32_t s = 0; s < states; s++) {
             const double residency = static_cast<double>(table.state_residency(item, s));
             total += residency;
-            if (!is_idle_state(to_std(table.state_name(item, s))))
+            if (!is_idle_state(to_std(table.state_name(item, s)))) {
                active += residency;
+               gpu_weighted += residency * frequencies[s];
+            }
          }
+      } else if (group == cpu_group && to_std(table.channel_subgroup(item)) == core_subgroup) {
+         const bool efficiency_core = starts_with(name, efficiency_core_prefix);
+         if (!efficiency_core && !starts_with(name, performance_core_prefix))
+            continue;
+         const auto& frequencies = std::get<std::vector<uint32_t>>(efficiency_core ? efficiency : performance);
+         const int32_t states = table.state_count(item);
+         double core_active = 0, core_weighted = 0, core_total = 0;
+         size_t row = 0;
+         for (int32_t s = 0; s < states; s++) {
+            core_total += static_cast<double>(table.state_residency(item, s));
+            if (is_idle_state(to_std(table.state_name(item, s))))
+               continue;
+            if (row >= frequencies.size()) {
+               CFRelease(delta);
+               return host_error{"decode CPU frequency", states, name + " has more active states than the DVFS table has rows"};
+            }
+            const double residency = static_cast<double>(table.state_residency(item, s));
+            core_active += residency;
+            core_weighted += residency * frequencies[row++];
+         }
+         if (row != frequencies.size()) {
+            CFRelease(delta);
+            return host_error{"decode CPU frequency", states, name + " has " + std::to_string(row) + " active states but the DVFS table has " + std::to_string(frequencies.size()) + " rows"};
+         }
+         reading.core_frequency_mhz.push_back(core_active > 0 ? core_weighted / core_active / hz_per_mhz : 0);
+         reading.core_active_fraction.push_back(core_total > 0 ? core_active / core_total : 0);
       }
    }
+   reading.gpu_frequency_mhz = active > 0 ? gpu_weighted / active / hz_per_mhz : 0;
    reading.gpu_active_fraction = total > 0 ? active / total : 0;
    CFRelease(delta);
    return reading;

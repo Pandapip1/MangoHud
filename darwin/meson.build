@@ -11,7 +11,7 @@ darwin_host_stats_dep = declare_dependency(
 
 darwin_sensors = static_library(
   'MangoHud_darwin_sensors',
-  files('ioreport.cpp', 'smc.cpp'),
+  files('dvfs.cpp', 'ioreport.cpp', 'smc.cpp'),
   include_directories : include_directories('.'),
   dependencies : [
     dependency('appleframeworks', modules : ['CoreFoundation', 'IOKit']),

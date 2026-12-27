@@ -4,16 +4,18 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 #include "host_stats.h"
 
 namespace darwin {
 
 struct ioreport_reading {
    double interval_seconds;
-   double cpu_power_watts;
    double gpu_power_watts;
-   double ane_power_watts;
    double gpu_active_fraction;
+   double gpu_frequency_mhz;
+   std::vector<double> core_frequency_mhz;
+   std::vector<double> core_active_fraction;
 };
 
 class ioreport_sampler {

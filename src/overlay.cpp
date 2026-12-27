@@ -1,3 +1,4 @@
+#include "thread_name.h"
 #include <sstream>
 #include <iomanip>
 #include <algorithm>
@@ -185,8 +186,6 @@ struct hw_info_updater
    hw_info_updater()
    {
       thread = std::thread(&hw_info_updater::run, this);
-      // Anything longer than this wouldn't fit in the 15 byte limit
-      pthread_setname_np(thread.native_handle(), "mangohud-hwinfo");
    }
 
    ~hw_info_updater()
@@ -210,6 +209,7 @@ struct hw_info_updater
    }
 
    void run(){
+      set_current_thread_name("mangohud-hwinfo");
       while (!quit){
          std::unique_lock<std::mutex> lk_cv_hwupdate(m_cv_hwupdate);
          cv_hwupdate.wait(lk_cv_hwupdate, [&]{ return update_hw_info_thread || quit; });

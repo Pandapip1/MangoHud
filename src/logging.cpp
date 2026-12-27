@@ -1,3 +1,4 @@
+#include "thread_name.h"
 #include <sstream>
 #include <iomanip>
 #include <array>
@@ -272,7 +273,6 @@ void Logger::start_logging() {
   m_system_info = os + "," + cpu + "," + m_device_name + "," + ram + "," + kernel + "," + driver + "," + cpusched;
   if (m_log_interval != 0 && !m_log_thread.joinable()) {
     m_log_thread = std::thread(&Logger::logging, this);
-    pthread_setname_np(m_log_thread.native_handle(), "mangohud-log");
   }
   m_log_files.emplace_back(m_output_folder + "/" + program + "_" + get_log_suffix());
   m_log_start = Clock::now();
@@ -328,6 +328,7 @@ void Logger::finish_logging() {
 }
 
 void Logger::logging() {
+  set_current_thread_name("mangohud-log");
   std::unique_lock samples_lock(m_sample_mutex);
   for (;;) {
     m_cv.wait(samples_lock, [this] {

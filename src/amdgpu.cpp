@@ -1,3 +1,4 @@
+#include "thread_name.h"
 #include <spdlog/spdlog.h>
 #include <thread>
 #ifdef __linux__
@@ -363,6 +364,7 @@ void AMDGPU::get_samples_and_copy(struct amdgpu_common_metrics metrics_buffer[ME
 }
 
 void AMDGPU::metrics_polling_thread() {
+	set_current_thread_name("mangohud-amdgpu");
 	struct amdgpu_common_metrics metrics_buffer[METRICS_SAMPLE_COUNT];
 	bool gpu_load_needs_dividing = false;  //some GPUs report load as centipercent
 
@@ -573,5 +575,4 @@ AMDGPU::AMDGPU(std::string pci_dev, uint32_t device_id, uint32_t vendor_id, std:
 
 	throttling = std::make_shared<Throttling>(0x1002);
 	thread = std::thread(&AMDGPU::metrics_polling_thread, this);
-	pthread_setname_np(thread.native_handle(), "mangohud-amdgpu");
 }

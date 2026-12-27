@@ -1,4 +1,5 @@
 #ifdef HAVE_NVML
+#include "thread_name.h"
 #include "nvml.h"
 #endif
 #include "hud_elements.h"
@@ -68,7 +69,6 @@ NVIDIA::NVIDIA(const char* pciBusId) {
     if (nvml_available || nvctrl_available) {
         throttling = std::make_shared<Throttling>(0x10de);
         thread = std::thread(&NVIDIA::get_samples_and_copy, this);
-        pthread_setname_np(thread.native_handle(), "mangohud-nvidia");
     } else {
         SPDLOG_WARN("NVML and NVCTRL are unavailable. Unable to get NVIDIA info. User is on DFSG version of mangohud?");
     }
@@ -243,6 +243,7 @@ void NVIDIA::get_instant_metrics_xnvctrl(struct gpu_metrics *metrics) {
 #endif
 
 void NVIDIA::get_samples_and_copy() {
+    set_current_thread_name("mangohud-nvidia");
     struct gpu_metrics metrics_buffer[METRICS_SAMPLE_COUNT] {};
     while(!stop_thread) {
         auto params = get_params();

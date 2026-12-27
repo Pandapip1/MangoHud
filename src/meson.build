@@ -60,6 +60,12 @@ vklayer_files = files(
   'amdgpu.cpp'
 )
 
+if host_machine.system() == 'darwin'
+  vklayer_files += files('thread_name_macos.cpp')
+else
+  vklayer_files += files('thread_name.cpp')
+endif
+
 opengl_files  = []
 if ['windows', 'mingw'].contains(host_machine.system())
   vklayer_files += files(

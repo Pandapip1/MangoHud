@@ -1,4 +1,5 @@
 #ifndef TEST_ONLY
+#include "thread_name.h"
 #include "hud_elements.h"
 #endif
 
@@ -15,12 +16,11 @@ GPU_fdinfo::GPU_fdinfo(
     gpu.add_pid(pid);
 
     thread = std::thread(&GPU_fdinfo::main_thread, this);
-    // "mangohud-gpufdinfo" wouldn't fit in the 15 byte limit
-    pthread_setname_np(thread.native_handle(), "mangohud-gpufd");
 }
 
 void GPU_fdinfo::main_thread()
 {
+    set_current_thread_name("mangohud-gpufd");
     std::unique_lock<std::mutex> lock(metrics_mutex);
     while (!stop_thread) {
         cond_var.wait(lock, [this]() { return !paused || stop_thread; });

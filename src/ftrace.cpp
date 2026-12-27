@@ -1,3 +1,4 @@
+#include "thread_name.h"
 #include "ftrace.h"
 
 #ifdef HAVE_FTRACE
@@ -22,7 +23,6 @@ FTrace::FTrace(const overlay_params::ftrace_options& options) {
    }
 
    thread = std::thread(&FTrace::ftrace_thread, this);
-   pthread_setname_np(thread.native_handle(), "mangohud-ftrace");
 
    for (auto& tp : options.tracepoints) {
       data.tracepoints.push_back(tp);
@@ -60,6 +60,7 @@ FTrace::~FTrace()
 
 void FTrace::ftrace_thread()
 {
+    set_current_thread_name("mangohud-ftrace");
     struct {
         std::array<char, 4096> data;
         size_t size { 0 };

@@ -1,4 +1,5 @@
 #pragma once
+#include "thread_name.h"
 #include <vector>
 #include <string>
 #include <memory>
@@ -32,6 +33,7 @@ class fpsMetrics {
         std::vector<metric_t> metrics;
 
         void _thread() {
+            set_current_thread_name("mangohud-fpsmet");
             thread_init = true;
             while (true){
                 std::unique_lock<std::mutex> lock(mtx);
@@ -111,8 +113,6 @@ class fpsMetrics {
 
             if (!thread_init) {
                 thread = std::thread(&fpsMetrics::_thread, this);
-                // "mangohud-fpsmetrics" wouldn't fit in the 15 byte limit
-                pthread_setname_np(thread.native_handle(), "mangohud-fpsmet");
             }
         };
 

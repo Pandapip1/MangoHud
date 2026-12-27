@@ -1,3 +1,4 @@
+#include "thread_name.h"
 #include <array>
 #include <cstdio>
 #include <iostream>
@@ -458,10 +459,10 @@ void dbus_manager::start_thread() {
     stop_thread();
     m_quit = false;
     m_thread = std::thread(&dbus_manager::dbus_thread, this);
-    pthread_setname_np(m_thread.native_handle(), "mangohud-dbus");
 }
 
 void dbus_manager::dbus_thread() {
+    set_current_thread_name("mangohud-dbus");
     using namespace std::chrono_literals;
     while (!m_quit && m_dbus_ldr.connection_read_write_dispatch(m_dbus_conn, 0))
         std::this_thread::sleep_for(10ms);

@@ -20,6 +20,7 @@ conf_data = configuration_data()
 conf_data.set('ld_libdir_mangohud_abs', libdir_mangohud)
 conf_data.set('ld_libdir_mangohud', ld_libdir_mangohud)
 conf_data.set('mangohud_lib_name', 'libMangoHud_shim.so')
+conf_data.set('layer_lib_name', host_machine.system() == 'darwin' ? 'libMangoHud.dylib' : 'libMangoHud.so')
 conf_data.set('mangohud_env', 'MANGOHUD')
 conf_data.set('cpu_family', host_machine.cpu_family())
 conf_data.set('version', '@VCS_TAG@')
@@ -177,9 +178,13 @@ if is_unixy
   endif
 endif
 
-link_args = cc.get_supported_link_arguments(['-Wl,-Bsymbolic-functions', '-Wl,-z,relro', '-Wl,--exclude-libs,ALL', '-lGL', '-static-libstdc++'])
-# meson fails to check version-script so just force add
-link_args += '-Wl,--version-script,@0@'.format(join_paths(meson.current_source_dir(), 'mangohud.version'))
+if is_darwin
+  link_args = ['-Wl,-exported_symbols_list,@0@'.format(join_paths(meson.current_source_dir(), 'mangohud.exports'))]
+else
+  link_args = cc.get_supported_link_arguments(['-Wl,-Bsymbolic-functions', '-Wl,-z,relro', '-Wl,--exclude-libs,ALL', '-lGL', '-static-libstdc++'])
+  # meson fails to check version-script so just force add
+  link_args += '-Wl,--version-script,@0@'.format(join_paths(meson.current_source_dir(), 'mangohud.version'))
+endif
 
 if is_unixy and get_option('with_wayland').enabled() and dep_wayland_client.version().version_compare('>=1.24')
   pre_args += '-DHAVE_WAYLAND_COLOR_TRACKING'
@@ -241,6 +246,7 @@ mangohud_shared_lib = shared_library(
   install: true
 )
 
+if not is_darwin
 mangohud_opengl_shared_lib = shared_library(
   'MangoHud_opengl',
   mangohud_version,
@@ -274,6 +280,7 @@ mangohud_opengl_shared_lib = shared_library(
   install_dir : libdir_mangohud,
   install: true
 )
+endif
 
 if get_option('mangoapp')
   if not get_option('with_x11').enabled()

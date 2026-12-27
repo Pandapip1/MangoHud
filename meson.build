@@ -45,10 +45,14 @@ pre_args += '-DSPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE'
 
 # TODO: this is very incomplete
 is_unixy = false
+is_darwin = host_machine.system() == 'darwin'
 if ['linux', 'cygwin', 'gnu'].contains(host_machine.system())
   pre_args += '-D_GNU_SOURCE'
   pre_args += '-DHAVE_PTHREAD'
   is_unixy = true
+endif
+if is_darwin
+  pre_args += '-DHAVE_PTHREAD'
 endif
 
 if host_machine.system() == 'linux'
@@ -313,7 +317,7 @@ if get_option('mangoapp')
   xi_dep = dependency('xi')
 endif
 
-libdrm_dep = dependency('libdrm')
+libdrm_dep = dependency('libdrm', required: not is_darwin)
 tracefs_dep = dependency('libtracefs', required: false)
 gpu_tracefs_deps = []
 gpu_tracefs_args = []
@@ -329,7 +333,11 @@ if tracefs_links
   gpu_tracefs_args += '-DHAVE_TRACEFS_GPU_MEM'
 endif
 
-subdir('mangohud-next/legacy_gpu_wrapper')
+if is_darwin
+  mangohud_legacy_gpu_wrapper = []
+else
+  subdir('mangohud-next/legacy_gpu_wrapper')
+endif
 subdir('src')
 
 if get_option('include_doc')
@@ -368,6 +376,6 @@ if get_option('mangoplot').enabled()
   subdir('bin')
 endif
 
-if get_option('with_mangohud_next')
+if get_option('with_mangohud_next') and not is_darwin
   subdir('mangohud-next')
 endif

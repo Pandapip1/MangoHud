@@ -29,8 +29,7 @@
 #include "fex.h"
 #include "ftrace.h"
 
-#ifdef __linux__
-#include <libgen.h>
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 
@@ -107,7 +106,7 @@ void update_hw_info(const struct overlay_params& params, uint32_t vendorID)
    if (real_params->enabled[OVERLAY_PARAM_ENABLED_cpu_stats] || logging) {
       cpuStats.UpdateCPUData();
 
-#ifdef __linux__
+#ifndef _WIN32
       if (real_params->enabled[OVERLAY_PARAM_ENABLED_core_load] || real_params->enabled[OVERLAY_PARAM_ENABLED_cpu_mhz] || logging)
          cpuStats.UpdateCoreMhz();
       if (real_params->enabled[OVERLAY_PARAM_ENABLED_cpu_temp] || logging || real_params->enabled[OVERLAY_PARAM_ENABLED_graphs])
@@ -121,7 +120,7 @@ void update_hw_info(const struct overlay_params& params, uint32_t vendorID)
          gpus->get_metrics();
    }
 
-#ifdef __linux__
+#ifndef _WIN32
    if (real_params->enabled[OVERLAY_PARAM_ENABLED_fan])
       cpuStats.UpdatePlatformFanSpeed();
    if (real_params->enabled[OVERLAY_PARAM_ENABLED_battery])
@@ -151,7 +150,7 @@ void update_hw_info(const struct overlay_params& params, uint32_t vendorID)
       currentLogData.gpu_vram_used = gpus->active_gpu()->metrics.sys_vram_used;
       currentLogData.gpu_power = gpus->active_gpu()->metrics.powerUsage;
    }
-#ifdef __linux__
+#ifndef _WIN32
    currentLogData.ram_used = memused;
    currentLogData.swap_used = swapused;
    currentLogData.process_rss = proc_mem_resident / float((2 << 29)); // GiB, consistent w/ other mem stats
@@ -246,7 +245,7 @@ void update_hud_info_with_frametime(struct swapchain_stats& sw_stats, const stru
       frametime_data.push_back(frametime_ms);
       frametime_data.erase(frametime_data.begin());
    }
-#ifdef __linux__
+#ifndef _WIN32
    if (gpus)
       gpus->update_throttling();
 #endif
@@ -268,7 +267,7 @@ void update_hud_info_with_frametime(struct swapchain_stats& sw_stats, const stru
       hw_update_thread->update(&params, vendorID);
 
       if (fpsmetrics) fpsmetrics->update_thread();
-#ifdef __linux__
+#ifndef _WIN32
       if (HUDElements.net) HUDElements.net->update();
 #endif
 
@@ -744,7 +743,7 @@ void render_imgui(swapchain_stats& data, struct overlay_params& params, ImVec2& 
 
 void init_cpu_stats(overlay_params& params)
 {
-#ifdef __linux__
+#ifndef _WIN32
    auto& enabled = params.enabled;
    enabled[OVERLAY_PARAM_ENABLED_cpu_stats] = cpuStats.Init()
                            && enabled[OVERLAY_PARAM_ENABLED_cpu_stats];

@@ -53,6 +53,7 @@ if ['linux', 'cygwin', 'gnu'].contains(host_machine.system())
 endif
 if is_darwin
   pre_args += '-DHAVE_PTHREAD'
+  pre_args += '-DHAVE_XKB'
 endif
 
 if host_machine.system() == 'linux'
@@ -338,28 +339,18 @@ if is_darwin
 else
   subdir('mangohud-next/legacy_gpu_wrapper')
 endif
+darwin_dep = null_dep
 if is_darwin
   subdir('darwin')
 endif
-if not is_darwin
-  subdir('src')
-endif
+subdir('src')
 
 if get_option('include_doc')
   subdir('data')
 endif
 
 if get_option('tests').enabled()
-  test(
-    'diagnostics',
-    executable(
-      'diagnostics_test',
-      files('tests/diagnostics_test.cpp', 'src/diagnostics.cpp'),
-      include_directories : include_directories('src'),
-      dependencies : spdlog_dep,
-    ),
-  )
-  if host_machine.system() == 'linux'
+  if host_machine.system() != 'windows'
     test(
       'process usage',
       executable(
@@ -375,6 +366,15 @@ if get_option('tests').enabled()
     prog_python,
     args : files('tests/params.py'),
     workdir : meson.project_source_root() / 'tests',
+  )
+  test(
+    'diagnostics',
+    executable(
+      'diagnostics_test',
+      files('tests/diagnostics_test.cpp', 'src/diagnostics.cpp'),
+      include_directories : include_directories('src'),
+      dependencies : spdlog_dep,
+    ),
   )
   # cmocka_dep = dependency('cmocka', fallback: ['cmocka', 'cmocka_dep'])
 

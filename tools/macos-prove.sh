@@ -17,6 +17,9 @@ if (cd "$worktree" && nix build --out-link "$QD_GCROOTS/before" ".#packages.aarc
   exit 1
 fi
 nix build --out-link "$QD_GCROOTS/after" "$root#packages.aarch64-darwin.$package" -L
+failed=0
 for test in "$QD_GCROOTS"/after/bin/*; do
-  "$test"
+  echo "== $(basename "$test")"
+  "$test" || { echo "FAILED: $(basename "$test") exited $?"; failed=1; }
 done
+exit "$failed"

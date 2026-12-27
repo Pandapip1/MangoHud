@@ -54,15 +54,45 @@ vklayer_files = files(
   'logging.cpp',
   'config.cpp',
   'gpu.cpp',
-  'gpu_enumerate.cpp',
-  'gpu_source.cpp',
   'diagnostics.cpp',
   'blacklist.cpp',
   'file_utils.cpp',
-  'nvidia.cpp',
-  'gpu_fdinfo.cpp',
-  'amdgpu.cpp'
 )
+
+if host_machine.system() == 'darwin'
+  vklayer_files += files(
+    'battery_macos.cpp',
+    'cpu_data.cpp',
+    'cpu_macos.cpp',
+    'device_macos.cpp',
+    'gpu_enumerate_macos.cpp',
+    'gpu_source_macos.cpp',
+    'iostats.cpp',
+    'memory_macos.cpp',
+    'net.cpp',
+    'net_counters_macos.cpp',
+    'notify_macos.cpp',
+    'control.cpp',
+    'control_socket_macos.cpp',
+    'keybinds_macos.cpp',
+    'process_info_macos.cpp',
+    'process_gpu_time_macos.cpp',
+    'process_io_macos.cpp',
+    'process_usage.cpp',
+    'fdinfo_gpu_time.cpp',
+    'nvml_process_time.cpp',
+    'system_info_macos.cpp',
+    'shell.cpp',
+  )
+else
+  vklayer_files += files(
+    'amdgpu.cpp',
+    'gpu_enumerate.cpp',
+    'gpu_fdinfo.cpp',
+    'gpu_source.cpp',
+    'nvidia.cpp',
+  )
+endif
 
 if host_machine.system() == 'darwin'
   vklayer_files += files('thread_name_macos.cpp')
@@ -90,13 +120,16 @@ if is_unixy
   vklayer_files += files(
     'cpu.cpp',
     'cpu_data.cpp',
+    'control_socket.cpp',
     'memory.cpp',
     'iostats.cpp',
+    'process_info.cpp',
     'process_gpu_time.cpp',
     'process_io.cpp',
     'process_usage.cpp',
     'fdinfo_gpu_time.cpp',
     'nvml_process_time.cpp',
+    'system_info.cpp',
     'net_counters.cpp',
     'notify.cpp',
     'elfhacks.c',
@@ -104,9 +137,6 @@ if is_unixy
     'pci_ids.cpp',
     'battery.cpp',
     'control.cpp',
-    'process_info.cpp',
-    'system_info.cpp',
-    'control_socket.cpp',
     'device.cpp',
     'net.cpp',
     'shell.cpp',
@@ -242,6 +272,7 @@ mangohud_static_lib = static_library(
     vulkan_headers_dep,
     dep_vulkan_utility_libraries,
     windows_deps,
+    darwin_dep,
     implot_dep,
     mangohud_version_dep],
   include_directories : [inc_common, next_client_inc],

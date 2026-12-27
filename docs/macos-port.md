@@ -35,9 +35,22 @@ Repo: ~/Projects/forks/MangoHud, branch `macos` (origin Pandapip1/MangoHud, upst
 - GPU stats: a metrics-source interface; Linux sources and an Apple source each implement it; libdrm headers stay out of the shared header. The refactor of the existing sources is its own commit, before the Apple source.
 - Control socket: `$TMPDIR/mangohud-<name>`, `%p` still works, plus SO_NOSIGPIPE.
 
+## Findings
+- Hotkeys: with Input Monitoring preflight 0 (not granted) and no prompt, CGEventSourceKeyState reported keys 36, 48, 51, 55, 56, 59 and 63 (Return, Tab, Delete, Command, Shift, Control, fn) in a KeyProbe run. F12 (key code 111) was not seen: on this keyboard F12 is a media key unless fn is held. Polling needs no permission for the keys seen. The default hotkeys (Shift_R+F12, Shift_L+F1 to F4, Shift_R+F9 to F11, Control_L+F3) all map to key codes (tested), but with the macOS default "fn key shows media keys" the F-keys only produce their key codes while fn is held, or after turning on "Use F1, F2, etc. keys as standard function keys" in the keyboard settings. KeyProbe confirmed this: F12 pressed without fn produced no key code.
+- IOReport on an Apple A18 Pro: the Energy Model channels are ECPU/PCPU/ECPM/PCPM, `CPU Energy` (mJ) and `GPU Energy` (nJ). In a queue job every CPU energy channel read 0 under a CPU burn while `GPU Energy` was non-zero. Whether this comes from the launchd job context is being checked with one run in the user's session.
+- DVFS: `voltage-states1-sram`, `voltage-states5-sram` and `voltage-states9` of the `pmgr` entry are arrays of (frequency in Hz, voltage in mV) as two u32; the IOReport non-idle states map to the rows in order. Decoded on the A18 Pro only.
+
+- GPU memory: system-wide total and used VRAM come from the OS per platform (amdgpu, NVML, fdinfo on Linux; IOAccelerator PerformanceStatistics "In use system memory" for used and MTLDevice recommendedMaxWorkingSetSize for total on macOS). This process's VRAM (`proc_vram_used`) comes from VK_EXT_memory_budget heapUsage on every OS and replaces the vendor per-process readers. A Vulkan extension for system-wide usage is being drafted separately.
+- Diagnostics: an entry on the HUD is removed on the next successful read of the same component.
+
+- CPU power on the A18 Pro: IOReport `CPU Energy` and every CPU energy channel read 0 under load (also in the user's session), so CPU power comes from the SMC key `PZCU`. Per phase (mean +- standard error, W): idle 0.203 +- 0.025, all-core burn 5.058 +- 0.108, GPU-only load 0.222 +- 0.036, E-core-only burn 0.188 +- 0.026, P-core-only burn 4.570 +- 0.090. It follows the CPU and ignores the GPU. Burning only the E cores did not raise any key, so there is no E and P split.
+
+- powermetrics reads only IOReport Energy Model channels (per-cluster CPU, `GPU Energy`, `ANE*`) with private entitlements and has no SMC fallback and no E/P split (`docs/powermetrics-analysis.md`). Without the entitlements the IOReport CPU, GPU-adjacent and ANE energy channels do not update on macOS 27, so the SMC is the route for CPU and NPU power.
+- NPU power: the HUD row is "NPU" and the option is `npu_power`. One shared metric, with the per-OS source behind a thin primitive. The macOS source is chosen from a probe phase that loads only the ANE (`ANE_LOAD_COMMAND`, built from the ANE research program); on Linux no source is known to expose NPU power.
+
 ## Backlog
 - mangohudctl and a mangoapp replacement on macOS, after the layer works.
-- GPU and CPU frequency: needs the DVFS tables in the `pmgr` registry entry, which differ per chip; decide how to read them before building.
+- Check the DVFS decoding on other chips (M-series).
 
 ## Open issues
 - Invite 354400691 to PandapipBot sent; accepting it as PandapipBot was denied by the permission system, so nothing is pushed.

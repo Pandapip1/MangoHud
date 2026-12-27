@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 #include "gpu_metrics_util.h"
@@ -18,6 +19,7 @@ public:
     virtual std::shared_ptr<Throttling> throttling_state() const { return nullptr; }
     virtual bool apu() const { return false; }
     virtual std::vector<int> pids() { return {}; }
+    virtual std::optional<uint64_t> process_gpu_time_ns() { return std::nullopt; }
 };
 
 std::unique_ptr<GPUMetricsSource> make_gpu_metrics_source(

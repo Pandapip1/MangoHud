@@ -359,6 +359,17 @@ if get_option('tests').enabled()
       dependencies : spdlog_dep,
     ),
   )
+  if host_machine.system() == 'linux'
+    test(
+      'process usage',
+      executable(
+        'process_usage_test',
+        files('tests/process_usage_test.cpp', 'src/process_usage.cpp', 'src/fdinfo_gpu_time.cpp',
+              'src/nvml_process_time.cpp'),
+        include_directories : include_directories('src'),
+      ),
+    )
+  endif
   test(
     'params',
     prog_python,

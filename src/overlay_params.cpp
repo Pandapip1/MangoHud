@@ -865,6 +865,8 @@ static void set_param_defaults(struct overlay_params *params){
    params->enabled[OVERLAY_PARAM_ENABLED_gpu_stats] = true;
    params->enabled[OVERLAY_PARAM_ENABLED_ram] = false;
    params->enabled[OVERLAY_PARAM_ENABLED_ram_temp] = false;
+   params->enabled[OVERLAY_PARAM_ENABLED_proc_cpu] = false;
+   params->enabled[OVERLAY_PARAM_ENABLED_proc_gpu] = false;
    params->enabled[OVERLAY_PARAM_ENABLED_swap] = false;
    params->enabled[OVERLAY_PARAM_ENABLED_vram] = false;
    params->enabled[OVERLAY_PARAM_ENABLED_read_cfg] = false;
@@ -1423,6 +1425,8 @@ void presets(int preset, struct overlay_params *params, bool inherit) {
          add_to_options(params, "present_mode", "0");
          add_to_options(params, "proc_vram", "0");
          add_to_options(params, "procmem", "0");
+         add_to_options(params, "proc_cpu", "0");
+         add_to_options(params, "proc_gpu", "0");
          add_to_options(params, "cgroup_mem", "0");
          add_to_options(params, "display_server", "0");
          add_to_options(params, "gpu_efficiency", "0");

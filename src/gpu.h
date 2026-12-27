@@ -13,6 +13,7 @@
 #include <iostream>
 #include <array>
 #include "gpu_source.h"
+#include "process_usage.h"
 
 class GPU {
     public:
@@ -49,6 +50,13 @@ class GPU {
             if (source)
                 return source->pids();
             return std::vector<int>();
+        }
+
+        std::optional<uint64_t> process_gpu_time_ns() {
+            if (source)
+                if (auto time = source->process_gpu_time_ns())
+                    return time;
+            return read_process_gpu_time_ns();
         }
 
         void pause() {

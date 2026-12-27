@@ -13,6 +13,7 @@
 #include "cpu.h"
 #include "gpu.h"
 #include "diagnostics.h"
+#include "process_usage.h"
 #include "memory.h"
 #include "iostats.h"
 #include "mesa/util/macros.h"
@@ -708,6 +709,40 @@ void HudElements::ram(){
         else
             HUDElements.TextColored(HUDElements.colors.text, "°C");
     }
+#endif
+}
+
+void HudElements::proc_cpu()
+{
+#ifndef _WIN32
+    if (!HUDElements.params->enabled[OVERLAY_PARAM_ENABLED_proc_cpu])
+        return;
+
+    ImguiNextColumnFirstItem();
+    HUDElements.TextColored(HUDElements.colors.cpu, "PCPU");
+    ImguiNextColumnOrNewRow();
+    right_aligned_text(HUDElements.colors.text, HUDElements.ralign_width, "%.0f", g_process_usage.cpu_percent);
+    ImGui::SameLine(0, 1.0f);
+    ImGui::PushFont(HUDElements.sw_stats->font_small);
+    HUDElements.TextColored(HUDElements.colors.text, "%%");
+    ImGui::PopFont();
+#endif
+}
+
+void HudElements::proc_gpu()
+{
+#ifndef _WIN32
+    if (!HUDElements.params->enabled[OVERLAY_PARAM_ENABLED_proc_gpu] || !g_process_usage.gpu_available)
+        return;
+
+    ImguiNextColumnFirstItem();
+    HUDElements.TextColored(HUDElements.colors.gpu, "PGPU");
+    ImguiNextColumnOrNewRow();
+    right_aligned_text(HUDElements.colors.text, HUDElements.ralign_width, "%.0f", g_process_usage.gpu_percent);
+    ImGui::SameLine(0, 1.0f);
+    ImGui::PushFont(HUDElements.sw_stats->font_small);
+    HUDElements.TextColored(HUDElements.colors.text, "%%");
+    ImGui::PopFont();
 #endif
 }
 
@@ -1914,6 +1949,8 @@ void HudElements::sort_elements(const std::pair<std::string, std::string>& optio
         {"arch", {arch}},
         {"wine", {wine}},
         {"procmem", {procmem}},
+        {"proc_cpu", {proc_cpu}},
+        {"proc_gpu", {proc_gpu}},
         {"cgroup_mem", {cgroup_mem}},
         {"gamemode", {gamemode}},
         {"vkbasalt", {vkbasalt}},
@@ -2012,6 +2049,10 @@ void HudElements::legacy_elements(const overlay_params* temp_params){
         ordered_functions.push_back({ram, "ram", value});
     if (temp_params->enabled[OVERLAY_PARAM_ENABLED_procmem])
         ordered_functions.push_back({procmem, "procmem", value});
+    if (temp_params->enabled[OVERLAY_PARAM_ENABLED_proc_cpu])
+        ordered_functions.push_back({proc_cpu, "proc_cpu", value});
+    if (temp_params->enabled[OVERLAY_PARAM_ENABLED_proc_gpu])
+        ordered_functions.push_back({proc_gpu, "proc_gpu", value});
     if (temp_params->enabled[OVERLAY_PARAM_ENABLED_cgroup_mem])
         ordered_functions.push_back({cgroup_mem, "cgroup_mem", value});
     if (!temp_params->network.empty())

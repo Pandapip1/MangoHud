@@ -451,6 +451,8 @@ Parameters that are enabled by default have to be explicitly disabled. These (cu
 | `position=`                        | Location of the HUD: `top-left` (default), `top-right`, `middle-left`, `middle-right`, `bottom-left`, `bottom-right`, `top-center`, `bottom-center` |
 | `preset=`                          | Comma separated list of one or more presets. Default is `-1,0,1,2,3,4`. Available presets:<br>`0` (No Hud)<br> `1` (FPS Only)<br> `2` (Horizontal)<br> `3` (Extended)<br> `4` (Detailed)<br>User defined presets can be created by using a [presets.conf](data/presets.conf) file in `~/.config/MangoHud/`.                      |
 | `inherit`                          | Only in a [presets.conf](data/presets.conf) section: start the preset from the built-in preset with the same number, then apply the lines that follow |
+| `proc_cpu`                         | Display this process's CPU use as a percentage of all cores                           |
+| `proc_gpu`                         | Display this process's GPU busy time as a percentage. On Linux it reads the DRM fdinfo engine time (the same engines the device-wide GPU load uses for amdgpu, i915, xe, panfrost and msm); on macOS it reads the GPU time of the process's accelerator clients |
 | `procmem`<br>`procmem_shared`, `procmem_virt`| Displays process' memory usage: resident, shared and/or virtual. `procmem` (resident) also toggles others off if disabled |
 | `proc_vram`                        | Display process' VRAM usage                                                           |
 | `ram`<br>`vram`                    | Display system RAM/VRAM usage                                                         |

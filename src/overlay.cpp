@@ -24,6 +24,7 @@
 #include "file_utils.h"
 #include "pci_ids.h"
 #include "iostats.h"
+#include "process_usage.h"
 #include "fps_metrics.h"
 #include "net.h"
 #include "fex.h"
@@ -137,6 +138,8 @@ void update_hw_info(const struct overlay_params& params, uint32_t vendorID)
       update_mem_temp();
    if (real_params->enabled[OVERLAY_PARAM_ENABLED_procmem])
       update_procmem();
+   if (real_params->enabled[OVERLAY_PARAM_ENABLED_proc_cpu] || real_params->enabled[OVERLAY_PARAM_ENABLED_proc_gpu])
+      update_process_usage(g_process_usage, gpus && gpus->active_gpu() ? gpus->active_gpu()->process_gpu_time_ns() : read_process_gpu_time_ns());
    if (real_params->enabled[OVERLAY_PARAM_ENABLED_cgroup_mem])
       update_cgroup_mem();
    if (real_params->enabled[OVERLAY_PARAM_ENABLED_io_read] || real_params->enabled[OVERLAY_PARAM_ENABLED_io_write])

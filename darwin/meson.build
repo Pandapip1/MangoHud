@@ -9,6 +9,23 @@ darwin_host_stats_dep = declare_dependency(
   include_directories : include_directories('.'),
 )
 
+darwin_sensors = static_library(
+  'MangoHud_darwin_sensors',
+  files('ioreport.cpp', 'smc.cpp'),
+  include_directories : include_directories('.'),
+  dependencies : [
+    dependency('appleframeworks', modules : ['CoreFoundation', 'IOKit']),
+  ],
+)
+
+darwin_sensors_dep = declare_dependency(
+  link_with : [darwin_sensors, darwin_host_stats],
+  include_directories : include_directories('.'),
+  dependencies : [
+    dependency('appleframeworks', modules : ['CoreFoundation', 'IOKit']),
+  ],
+)
+
 if get_option('tests').enabled()
   test(
     'darwin host stats',
@@ -16,6 +33,14 @@ if get_option('tests').enabled()
       'host_stats_test',
       files('../tests/darwin/host_stats_test.cpp'),
       dependencies : darwin_host_stats_dep,
+    ),
+  )
+  test(
+    'darwin sensors',
+    executable(
+      'sensors_test',
+      files('../tests/darwin/sensors_test.cpp'),
+      dependencies : darwin_sensors_dep,
     ),
   )
 endif

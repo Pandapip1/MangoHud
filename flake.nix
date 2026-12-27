@@ -10,14 +10,17 @@
     {
       packages.${system} = rec {
         default = pkgs.callPackage ./nix/package.nix { };
-        darwin-host-stats-test = default.overrideAttrs (old: {
-          pname = "mangohud-darwin-host-stats-test";
+        darwin-tests = default.overrideAttrs (old: {
+          pname = "mangohud-darwin-tests";
           mesonFlags = old.mesonFlags ++ [ "-Dtests=enabled" ];
-          ninjaFlags = [ "darwin/host_stats_test" ];
-          doCheck = true;
-          __darwinAllowLocalNetworking = true;
-          mesonCheckFlags = [ "--suite" "MangoHud" ];
-          installPhase = "touch $out";
+          ninjaFlags = [
+            "darwin/host_stats_test"
+            "darwin/sensors_test"
+          ];
+          installPhase = ''
+            mkdir -p $out/bin
+            cp darwin/host_stats_test darwin/sensors_test $out/bin
+          '';
         });
       };
       overlays.default = final: _: {

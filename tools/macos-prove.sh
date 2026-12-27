@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: macos-prove.sh FAILING_COMMIT PACKAGE
-# Builds the flake package at FAILING_COMMIT (must fail) and at HEAD (must pass).
+# Builds the flake package (test binaries in bin/, run here outside the nix sandbox for IOKit access) at FAILING_COMMIT (must fail) and at HEAD (must pass).
 # The failing tree takes flake.nix from HEAD, so only the code under test differs.
 # Run inside a queue job: macos-prove.sh needs $QD_GCROOTS.
 set -euo pipefail
@@ -17,3 +17,6 @@ if (cd "$worktree" && nix build --out-link "$QD_GCROOTS/before" ".#packages.aarc
   exit 1
 fi
 nix build --out-link "$QD_GCROOTS/after" "$root#packages.aarch64-darwin.$package" -L
+for test in "$QD_GCROOTS"/after/bin/*; do
+  "$test"
+done

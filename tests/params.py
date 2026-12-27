@@ -42,33 +42,72 @@ class Test:
     def find_options_in_conf(self):
         with open("../data/MangoHud.conf") as f:
             file = f.read()
-            for option, val in self.options.items():
-
-                if not option in file:
+            for option, default in self.options.items():
+                if option not in file:
                     self.error_count += 1
                     print(f"Option: {option} is not found in MangoHud.conf")
 
-                if option in file:
-                    option = "# " + option
-                    for line in file.splitlines():
-                        if option in line:
-                            line = line.strip().split("=")
-                            if len(line) != 2:
-                                continue
+            # Commented lines of the sample config are examples, so an example
+            # only has to be a valid value of the same kind as the default.
+            for line in file.splitlines():
+                if not line.startswith("#") or "=" not in line:
+                    continue
 
-                            key = line[0].strip("#").strip()
-                            if key not in self.options:
-                                continue
+                key, value = [part.strip() for part in line.lstrip("#").split("=", 1)]
+                if key not in self.options:
+                    continue
 
-                            value = line[1].strip()
-                            if "," in value:
-                                value = value.split(",")
+                problem = self.example_problem(self.options[key], value)
+                if problem:
+                    self.error_count += 1
+                    print(f"Sample config: option: {key}: {problem}")
+                    print(f"default: {self.options[key]}, config: {value}")
+                    print("")
 
-                            if self.options[key] != value:
-                                self.error_count += 1
-                                print(f"Sample config: option: {key} value is not the same as default")
-                                print(f"default: {self.options[key]}, config: {value}")
-                                print("")
+    @staticmethod
+    def values(value):
+        """Split a default or an example into its comma separated values."""
+        if value is None:
+            return None
+
+        if isinstance(value, list):
+            items = value
+        else:
+            items = value.split(",")
+
+        return [item.strip().strip('"') for item in items if item.strip().strip('"') != ""]
+
+    @staticmethod
+    def kind(item):
+        if re.fullmatch(r"-?\d+", item):
+            return "integer"
+
+        if re.fullmatch(r"-?\d*\.\d+", item):
+            return "number"
+
+        return "text"
+
+    def example_problem(self, default, example):
+        default_values = self.values(default)
+        example_values = self.values(example)
+
+        # Without a default there is no kind to compare with, and an example
+        # may be empty to show only the syntax.
+        if not default_values or not example_values:
+            return None
+
+        for position, item in enumerate(example_values):
+            expected = self.kind(default_values[min(position, len(default_values) - 1)])
+            actual = self.kind(item)
+            if expected == "text" or actual == expected:
+                continue
+
+            if expected == "number" and actual == "integer":
+                continue
+
+            return f"example value '{item}' is {actual}, the default is {expected}"
+
+        return None
 
     def get_param_defaults(self):
         # Open the C++ file
@@ -93,7 +132,6 @@ class Test:
                 function_contents = match.group(2)
                 for line in function_contents.splitlines():
 
-                    # FIXME: Some variables get stored as string in a string
                     if not "enabled" in line:
                         line = line.replace("params->", "")
                         line = line.strip().strip(";").split("=")

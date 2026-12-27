@@ -348,6 +348,12 @@ if get_option('include_doc')
 endif
 
 if get_option('tests').enabled()
+  test(
+    'params',
+    prog_python,
+    args : files('tests/params.py'),
+    workdir : meson.project_source_root() / 'tests',
+  )
   # cmocka_dep = dependency('cmocka', fallback: ['cmocka', 'cmocka_dep'])
 
   # e = executable('amdgpu', 'tests/test_amdgpu.cpp',

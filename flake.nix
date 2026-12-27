@@ -15,6 +15,7 @@
           mesonFlags = old.mesonFlags ++ [ "-Dtests=enabled" ];
           ninjaFlags = [ "darwin/host_stats_test" ];
           doCheck = true;
+          __darwinAllowLocalNetworking = true;
           mesonCheckFlags = [ "--suite" "MangoHud" ];
           installPhase = "touch $out";
         });

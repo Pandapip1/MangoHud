@@ -1,4 +1,5 @@
 #include <arpa/inet.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/sysctl.h>
 #include <unistd.h>
@@ -83,16 +84,17 @@ static void test_process_memory()
    CHECK(before->virtual_size >= before->resident);
 
    const size_t size = size_t{64} << 20;
-   char* block = static_cast<char*>(std::malloc(size));
-   std::memset(block, 1, size);
+   const size_t page = static_cast<size_t>(sysctl_value<int>("hw.pagesize"));
+   volatile char* block = static_cast<volatile char*>(mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0));
+   CHECK(block != MAP_FAILED);
+   for (size_t offset = 0; offset < size; offset += page)
+      block[offset] = 1;
 
    const auto r1 = darwin::process_memory_self();
    const auto* after = ok(r1);
    if (after)
       CHECK(after->resident >= before->resident + size / 2);
-   volatile char keep = block[size - 1];
-   (void)keep;
-   std::free(block);
+   munmap(const_cast<char*>(block), size);
 }
 
 static void test_process_io()

@@ -338,6 +338,9 @@ if is_darwin
 else
   subdir('mangohud-next/legacy_gpu_wrapper')
 endif
+if is_darwin
+  subdir('darwin')
+endif
 subdir('src')
 
 if get_option('include_doc')

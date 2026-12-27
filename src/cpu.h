@@ -170,6 +170,18 @@ struct CPUPowerData_deckard : public CPUPowerData {
    };
 };
 
+void calculateCPUData(CPUData& cpuData,
+    unsigned long long int usertime,
+    unsigned long long int nicetime,
+    unsigned long long int systemtime,
+    unsigned long long int idletime,
+    unsigned long long int ioWait,
+    unsigned long long int irq,
+    unsigned long long int softIrq,
+    unsigned long long int steal,
+    unsigned long long int guest,
+    unsigned long long int guestnice);
+
 class CPUStats
 {
 public:

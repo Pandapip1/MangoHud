@@ -88,6 +88,7 @@ endif
 if is_unixy
   vklayer_files += files(
     'cpu.cpp',
+    'cpu_data.cpp',
     'memory.cpp',
     'iostats.cpp',
     'process_io.cpp',

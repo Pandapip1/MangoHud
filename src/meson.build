@@ -56,6 +56,7 @@ vklayer_files = files(
   'gpu.cpp',
   'gpu_enumerate.cpp',
   'gpu_source.cpp',
+  'diagnostics.cpp',
   'blacklist.cpp',
   'file_utils.cpp',
   'nvidia.cpp',

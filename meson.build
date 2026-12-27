@@ -351,6 +351,15 @@ endif
 
 if get_option('tests').enabled()
   test(
+    'diagnostics',
+    executable(
+      'diagnostics_test',
+      files('tests/diagnostics_test.cpp', 'src/diagnostics.cpp'),
+      include_directories : include_directories('src'),
+      dependencies : spdlog_dep,
+    ),
+  )
+  test(
     'params',
     prog_python,
     args : files('tests/params.py'),

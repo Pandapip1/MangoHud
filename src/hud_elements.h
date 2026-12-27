@@ -79,6 +79,7 @@ class HudElements{
         void update_exec();
         int convert_to_fahrenheit(int celsius);
         static void version();
+        static void diagnostics();
         static void time();
         static void gpu_stats();
         static void cpu_stats();

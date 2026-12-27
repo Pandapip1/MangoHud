@@ -1264,6 +1264,7 @@ parse_overlay_config(struct overlay_params *params,
          HUDElements.sort_elements(option);
       }
    }
+   HUDElements.ordered_functions.push_back({HudElements::diagnostics, "diagnostics", ""});
 }
 
 std::shared_ptr<overlay_params> get_params() {

@@ -12,6 +12,7 @@
 #include "device.h"
 #include "cpu.h"
 #include "gpu.h"
+#include "diagnostics.h"
 #include "memory.h"
 #include "iostats.h"
 #include "mesa/util/macros.h"
@@ -164,6 +165,16 @@ void HudElements::version(){
     if (HUDElements.params->enabled[OVERLAY_PARAM_ENABLED_version]){
         ImguiNextColumnFirstItem();
         HUDElements.TextColored(HUDElements.colors.text, "%s", MANGOHUD_VERSION);
+    }
+}
+
+void HudElements::diagnostics(){
+    ImVec4 failure_color(1.0f, 0.35f, 0.35f, 1.0f);
+    for (const auto& entry : current_diagnostics()) {
+        ImguiNextColumnFirstItem();
+        HUDElements.TextColored(failure_color, "%s", entry.component.c_str());
+        ImguiNextColumnOrNewRow();
+        right_aligned_text(failure_color, ImGui::CalcTextSize(entry.message.c_str()).x, "%s", entry.message.c_str());
     }
 }
 

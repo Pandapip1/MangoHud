@@ -1,5 +1,6 @@
 #pragma once
 #include "gpu_source.h"
+#include "process_usage.h"
 #include <unistd.h>
 #include <atomic>
 #include <condition_variable>
@@ -72,6 +73,29 @@ class NVIDIA : public GPUMetricsSource {
             return vec;
         };
 
+        std::optional<uint64_t> process_gpu_time_ns() override {
+            if (!nvml_available || !nvml)
+                return std::nullopt;
+
+            unsigned int count = 0;
+            nvmlReturn_t ret = nvml->nvmlDeviceGetProcessUtilization(device, nullptr, &count, process_time.last_timestamp_us);
+            if (ret != NVML_ERROR_INSUFFICIENT_SIZE && ret != NVML_SUCCESS)
+                return std::nullopt;
+
+            std::vector<nvmlProcessUtilizationSample_t> raw(count);
+            if (count > 0) {
+                ret = nvml->nvmlDeviceGetProcessUtilization(device, raw.data(), &count, process_time.last_timestamp_us);
+                if (ret != NVML_SUCCESS)
+                    return std::nullopt;
+            }
+
+            std::vector<process_sample> samples;
+            for (unsigned int i = 0; i < count; i++)
+                samples.push_back({raw[i].pid, raw[i].timeStamp, raw[i].smUtil});
+            accumulate_gpu_time(process_time, static_cast<uint32_t>(pid), samples);
+            return process_time.total_ns;
+        };
+
 #endif        
 
         std::shared_ptr<Throttling> throttling_state() const override {
@@ -90,6 +114,7 @@ class NVIDIA : public GPUMetricsSource {
         }
 
     private:
+        process_time_state process_time;
         pid_t pid = getpid();
         std::mutex metrics_mutex;
         gpu_metrics metrics;

@@ -45,6 +45,7 @@ class libnvml_loader {
   decltype(&::nvmlUnitGetHandleByIndex) nvmlUnitGetHandleByIndex;
   decltype(&::nvmlDeviceGetFanSpeed) nvmlDeviceGetFanSpeed;
   decltype(&::nvmlDeviceGetGraphicsRunningProcesses) nvmlDeviceGetGraphicsRunningProcesses;
+  decltype(&::nvmlDeviceGetProcessUtilization) nvmlDeviceGetProcessUtilization;
 
  private:
   void CleanUp(bool unload);

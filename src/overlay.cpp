@@ -24,7 +24,6 @@
 #include "file_utils.h"
 #include "pci_ids.h"
 #include "iostats.h"
-#include "amdgpu.h"
 #include "fps_metrics.h"
 #include "net.h"
 #include "fex.h"

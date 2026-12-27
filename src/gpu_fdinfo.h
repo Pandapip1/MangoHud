@@ -1,10 +1,15 @@
 #pragma once
 
 #include <spdlog/spdlog.h>
-#include "gpu_metrics_util.h"
+#include "gpu_source.h"
+#include <unistd.h>
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 #include "../mangohud-next/legacy_gpu_wrapper/wrapper.hpp"
 
-class GPU_fdinfo {
+class GPU_fdinfo : public GPUMetricsSource {
 private:
     pid_t pid = getpid();
 
@@ -43,12 +48,12 @@ public:
             thread.join();
     }
 
-    gpu_metrics copy_metrics() const
+    gpu_metrics copy_metrics() override
     {
         return metrics;
     };
 
-    void pause()
+    void pause() override
     {
         {
             std::lock_guard<std::mutex> lock(metrics_mutex);
@@ -57,7 +62,7 @@ public:
         cond_var.notify_one();
     }
 
-    void resume()
+    void resume() override
     {
         {
             std::lock_guard<std::mutex> lock(metrics_mutex);

@@ -23,7 +23,6 @@
 #ifdef __linux__
 #include "implot.h"
 #endif
-#include "amdgpu.h"
 #include "fps_metrics.h"
 #include "fex.h"
 #include "ftrace.h"

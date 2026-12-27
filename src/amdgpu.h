@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <atomic>
 #include <thread>
-#include "gpu_metrics_util.h"
+#include "gpu_source.h"
 
 #include "../mangohud-next/legacy_gpu_wrapper/wrapper.hpp"
 
@@ -472,7 +472,7 @@ struct amdgpu_common_metrics {
 
 extern std::string metrics_path;
 
-class AMDGPU {
+class AMDGPU : public GPUMetricsSource {
 	public:
 		bool is_apu = false;
 		std::shared_ptr<Throttling> throttling;
@@ -494,17 +494,25 @@ class AMDGPU {
 		void get_samples_and_copy(struct amdgpu_common_metrics metrics_buffer[METRICS_SAMPLE_COUNT],
 								  bool &gpu_load_needs_dividing);
 
-        gpu_metrics copy_metrics() {
+        gpu_metrics copy_metrics() override {
             std::lock_guard<std::mutex> lock(metrics_mutex);
             return metrics;
         };
 
-        void pause() {
+        std::shared_ptr<Throttling> throttling_state() const override {
+            return throttling;
+        }
+
+        bool apu() const override {
+            return is_apu;
+        }
+
+        void pause() override {
             paused = true;
             cond_var.notify_one();
         };
 
-        void resume() {
+        void resume() override {
             paused = false;
             cond_var.notify_one();
         }

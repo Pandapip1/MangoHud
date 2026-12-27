@@ -1,6 +1,7 @@
 #ifdef HAVE_NVML
 #include "thread_name.h"
 #include "nvml.h"
+#include "nvidia.h"
 #endif
 #include "hud_elements.h"
 #include "logging.h"

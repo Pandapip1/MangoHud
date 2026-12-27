@@ -1,5 +1,11 @@
 #pragma once
-#include "gpu.h"
+#include "gpu_source.h"
+#include <unistd.h>
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+#include "overlay_params.h"
 #include <chrono>
 #ifdef HAVE_NVML
 #include "loaders/loader_nvml.h"
@@ -9,14 +15,14 @@
 #include "loaders/loader_x11.h"
 #endif
 
-class NVIDIA {
+class NVIDIA : public GPUMetricsSource {
     public:
         std::shared_ptr<Throttling> throttling;
 
         bool nvml_available = false;
         bool nvctrl_available = false;
 
-        gpu_metrics copy_metrics() {
+        gpu_metrics copy_metrics() override {
             std::lock_guard<std::mutex> lock(metrics_mutex);
             return metrics;
         };
@@ -57,7 +63,7 @@ class NVIDIA {
             process_info = cur_process_info;
         };
 
-        std::vector<int> pids() {
+        std::vector<int> pids() override {
             std::vector<int> vec;
 
             for (const auto& proc : process_info)
@@ -78,12 +84,16 @@ class NVIDIA {
         };
 #endif        
 
-        void pause() {
+        std::shared_ptr<Throttling> throttling_state() const override {
+            return throttling;
+        }
+
+        void pause() override {
             paused = true;
             cond_var.notify_one();
         };
 
-        void resume() {
+        void resume() override {
             std::lock_guard<std::mutex> lock(metrics_mutex);
             paused = false;
             cond_var.notify_one();

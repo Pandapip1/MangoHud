@@ -12,18 +12,13 @@
 #include <regex>
 #include <iostream>
 #include <array>
-#include "amdgpu.h"
-#include "nvidia.h"
-#include "gpu_metrics_util.h"
-#include "gpu_fdinfo.h"
+#include "gpu_source.h"
 
 class GPU {
     public:
         gpu_metrics metrics;
         std::string drm_node;
-        std::unique_ptr<NVIDIA> nvidia = nullptr;
-        std::unique_ptr<AMDGPU> amdgpu = nullptr;
-        std::unique_ptr<GPU_fdinfo> fdinfo = nullptr;
+        std::unique_ptr<GPUMetricsSource> source;
         bool is_active = false;
         std::string pci_dev;
         uint32_t vendor_id = 0;
@@ -34,78 +29,39 @@ class GPU {
             std::string drm_node, uint32_t vendor_id, uint32_t device_id, const char* pci_dev,
             std::string driver
         )
-            : drm_node(drm_node), pci_dev(pci_dev), vendor_id(vendor_id), device_id(device_id),
-            driver(driver) {
-                if (vendor_id == 0x10de)
-                    nvidia = std::make_unique<NVIDIA>(pci_dev);
-
-                if (vendor_id == 0x1002)
-                    amdgpu = std::make_unique<AMDGPU>(pci_dev, device_id, vendor_id, drm_node);
-
-                if (
-                    driver == "i915" || driver == "xe" ||
-                    driver == "panfrost" || driver == "panthor" ||
-                    driver == "msm_dpu" || driver == "msm_drm"
-                )
-                    fdinfo = std::make_unique<GPU_fdinfo>(driver, pci_dev, drm_node, device_id, vendor_id);
-        }
+            : drm_node(drm_node), source(make_gpu_metrics_source(drm_node, vendor_id, device_id, pci_dev, driver)),
+            pci_dev(pci_dev), vendor_id(vendor_id), device_id(device_id), driver(driver) {}
 
         gpu_metrics get_metrics() {
-            if (nvidia)
-                this->metrics = nvidia->copy_metrics();
-
-            if (amdgpu)
-                this->metrics = amdgpu->copy_metrics();
-
-            if (fdinfo)
-                this->metrics = fdinfo->copy_metrics();
+            if (source)
+                this->metrics = source->copy_metrics();
 
             return metrics;
         };
 
         std::vector<int> nvidia_pids() {
-#ifdef HAVE_NVML
-            if (nvidia)
-                return nvidia->pids();
-#endif
+            if (source)
+                return source->pids();
             return std::vector<int>();
         }
 
         void pause() {
-            if (nvidia)
-                nvidia->pause();
-
-            if (amdgpu)
-                amdgpu->pause();
-
-            if (fdinfo)
-                fdinfo->pause();
+            if (source)
+                source->pause();
         }
 
         void resume() {
-            if (nvidia)
-                nvidia->resume();
-
-            if (amdgpu)
-                amdgpu->resume();
-
-            if (fdinfo)
-                fdinfo->resume();
+            if (source)
+                source->resume();
         }
 
         bool is_apu() {
-            if (amdgpu)
-                return amdgpu->is_apu;
-            else
-                return false;
+            return source && source->apu();
         }
 
         std::shared_ptr<Throttling> throttling() {
-            if (nvidia)
-                return nvidia->throttling;
-
-            if (amdgpu)
-                return amdgpu->throttling;
+            if (source)
+                return source->throttling_state();
 
             return nullptr;
         }

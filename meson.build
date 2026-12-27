@@ -341,7 +341,9 @@ endif
 if is_darwin
   subdir('darwin')
 endif
-subdir('src')
+if not is_darwin
+  subdir('src')
+endif
 
 if get_option('include_doc')
   subdir('data')

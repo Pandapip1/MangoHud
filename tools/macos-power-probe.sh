@@ -6,7 +6,8 @@ set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 queue="$HOME/Projects/fpgacc-work/queue-mac"
 nix build --out-link "$QD_GCROOTS/probes" "$root#packages.aarch64-darwin.darwin-probes" -L
-ane_source="$HOME/Projects/forks/mesa/.worktrees/dev-tools/kk-dev-tools/research-ane-ml/private/probe.m"
+kk_dev_tools="${KK_DEV_TOOLS:-$HOME/Projects/mesa/.worktrees/dev-tools/kk-dev-tools}"
+ane_source="$kk_dev_tools/research-ane-ml/private/probe.m"
 mkdir -p "$QD_GCROOTS/ane-results"
 /usr/bin/clang -fobjc-arc -framework Foundation -framework IOSurface -framework Metal -o "$QD_GCROOTS/ane_load" "$ane_source"
 export ANE_LOAD_COMMAND="$QD_GCROOTS/ane_load $QD_GCROOTS/ane-results numerics > /dev/null"
